@@ -222,3 +222,93 @@ runtime_profiles:
     provider: freetoken-remote
     max_running_requests: 1
     capabilities: [invoke]
+
+  # Flow2100 remote inference endpoints (Human decision 2026-10-17, endpoints
+  # verified 2026-10-18 through private Tailscale HTTPS). Names say RUNTIME +
+  # NODE — the earlier port-based names (_1921/_1922) went stale the moment
+  # the services proved to be llama.cpp servers behind the nodes' 8443 HTTPS
+  # endpoints; node identity is the discriminator because BOTH nodes expose
+  # 8443. Same contract as the siblings above: openai_compatible, committed
+  # base URL, no auth (tailnet-restricted), the allocator ROUTES and never
+  # owns the lifecycle (services are node-managed; lifecycle_policy
+  # persistent on the alias). max_running_requests 1 mirrors the
+  # single-worker node convention. provider is the OpenCode provider-block
+  # slug. Live-verified 2026-10-18 via /v1/models:
+  #   omarchy-1:8443 -> qwen35-122b-a10b-q5   (n_ctx 131072, Q5_K, 124.6B)
+  #   omarchy  :8443 -> glm45-air-iq4xs       (n_ctx 131072, IQ4_XS, 110.5B)
+  # CLIENT/INVOKE SPLIT (2026-10-18): these bases deliberately carry NO
+  # /v1 — OpenCode's openai_compatible branch renders options.baseURL as
+  # "<base>/v1" itself, so a base ending in /v1 produced /v1/v1 and the
+  # llama.cpp server answered 404. Invoke appends /chat/completions to the
+  # base verbatim instead, so the invoke capability lives on the *_invoke
+  # twin profiles below (base WITH /v1). These profiles exist only for the
+  # 2100 family; nothing shared is affected.
+  remote_llamacpp_p620_rtx3080:       # P620 #1 = omarchy-1 (Flow2100 decomposer)
+    backend: openai_compatible
+    default_api_base: https://omarchy-1.tail8c8e74.ts.net:8443
+    provider: llamacpp-remote
+    max_running_requests: 1
+
+  remote_llamacpp_p620:               # P620 #2 = omarchy (Flow2100 reviewer)
+    backend: openai_compatible
+    default_api_base: https://omarchy.tail8c8e74.ts.net:8443
+    provider: llamacpp-remote
+    max_running_requests: 1
+
+  # Local Strata-engine server on the AI-PC (Flow2100 implementer model;
+  # supervisor binds the same alias via the claude-code client).
+  # Human-managed resident process (~/strata-nvfp4: setup.py --family
+  # qwen-nvfp4-gptq --data-dir /data/ai-data/strata-data, serving on port
+  # 8097, started 2026-10-16). openai_compatible ROUTING ONLY — the
+  # allocator never starts or stops it, mirroring the p620 remote contract;
+  # loopback, no auth. Verified 2026-10-18: /v1/models serves
+  # qwen3.8-flash-next-gptq-nvfp4, n_ctx 262144; the Anthropic-shaped
+  # POST /v1/messages on the same server answers 200 with valid Anthropic
+  # JSON (Claude Code compatibility, measured 2026-10-18).
+  # max_running_requests 1 is conservative (engine concurrency unmeasured);
+  # it gates only allocator invokes, the harness talks to the endpoint
+  # directly.
+  # The claude-code adapter requires api_base_env AND api_key_env on an
+  # openai_compatible alias. STRATA_API_BASE stays UNSET, so the committed
+  # default_api_base below is authoritative (configuration-locus rule);
+  # STRATA_API_KEY carries a local DUMMY token only — the endpoint
+  # authenticates nothing on loopback, but Claude Code refuses to start
+  # with an empty ANTHROPIC_AUTH_TOKEN and the OpenAI SDK needs a key to
+  # issue the request. The real ANTHROPIC_API_KEY is neither used nor
+  # overwritten: the adapter UNSETS it from the child environment.
+  local_strata:
+    backend: openai_compatible
+    api_base_env: STRATA_API_BASE
+    api_key_env: STRATA_API_KEY
+    default_api_base: http://127.0.0.1:8097
+    provider: strata-local
+    max_running_requests: 1
+
+  # ── Flow2100 invoke twins (2026-10-18) ─────────────────────────────────
+  # The invoke adapter builds "<base>/chat/completions" — it expects /v1
+  # IN the base, the opposite expectation of the clients. Rather than
+  # break one path to serve the other, invoke keeps its own profile (base
+  # WITH /v1) and its own alias (models.yaml, "<name>-invoke") per
+  # service. Existing YAML features only; no shared profile touched.
+  local_strata_invoke:
+    backend: openai_compatible
+    api_base_env: STRATA_API_BASE
+    api_key_env: STRATA_API_KEY
+    default_api_base: http://127.0.0.1:8097/v1
+    provider: strata-local
+    max_running_requests: 1
+    capabilities: [invoke]
+
+  remote_llamacpp_p620_rtx3080_invoke:   # invoke twin of the RTX 3080 node
+    backend: openai_compatible
+    default_api_base: https://omarchy-1.tail8c8e74.ts.net:8443/v1
+    provider: llamacpp-remote
+    max_running_requests: 1
+    capabilities: [invoke]
+
+  remote_llamacpp_p620_invoke:           # invoke twin of the omarchy node
+    backend: openai_compatible
+    default_api_base: https://omarchy.tail8c8e74.ts.net:8443/v1
+    provider: llamacpp-remote
+    max_running_requests: 1
+    capabilities: [invoke]

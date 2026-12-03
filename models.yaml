@@ -912,6 +912,114 @@ models:
       claude-code: true
       simple-harness: true
 
+  # ── Flow2100 family (Human decision 2026-10-17; endpoints + identity
+  # verified live 2026-10-18 through private Tailscale HTTPS — placeholders
+  # below replaced with the /v1/models answers; both nodes serve llama.cpp
+  # with n_ctx 131072 = 128K, the reviewer's IQ4_XS 110.5B and the
+  # decomposer's Q5_K 124.6B matching the contract's quants) ─────────────
+  p620-qwen35-122b-a10b:             # Flow2100 EXECUTION_DECOMPOSER (OpenCode)
+    runtime_profile: remote_llamacpp_p620_rtx3080   # omarchy-1 :8443 HTTPS
+    real_model: qwen35-122b-a10b-q5                 # verified /v1/models 2026-10-18
+    context: 131072                                 # served n_ctx (train 262144; the server caps at 131072)
+    lifecycle_policy: persistent
+    clients:
+      opencode: true
+
+  p620-glm-45-air:                   # Flow2100 REVIEW (OpenCode)
+    runtime_profile: remote_llamacpp_p620           # omarchy :8443 HTTPS
+    real_model: glm45-air-iq4xs                     # verified /v1/models 2026-10-18
+    context: 131072                                 # verified /v1/models 2026-10-18
+    lifecycle_policy: persistent
+    # "Default inference: Non-thinking" per the Flow2100 contract. The flag
+    # travels per request as chat_template_kwargs.enable_thinking on the
+    # allocator invoke path; llama.cpp honors chat_template_kwargs. The
+    # OpenCode path does not send it (plan §10.4) — measure whether the
+    # served template is non-thinking by default when the role first runs.
+    enable_thinking: false
+    clients:
+      opencode: true
+
+  # Qwen3.8-Flash-Next GPTQ-NVFP4 "Strata" on the AI-PC (Flow2100
+  # IMPLEMENTOR and — since 2026-10-18 — the PLANNING SUPERVISOR's model,
+  # via the claude-code client; the Human's final four-role configuration).
+  # FINALIZED 2026-10-18. The verified server is NOT FreeToken: port 8097 is
+  # a resident Strata-engine process (~/strata-nvfp4/serve/server.py --engine
+  # strata --config strata-qwen-gptq-nvfp4.json, started 2026-10-16 from
+  # --data-dir /data/ai-data/strata-data — the same data directory the
+  # original alias pointed its `ft serve` at, so the model identity is the
+  # same checkpoint family served through the engine that qualifies it).
+  # Port 8092 (the approved plan's placeholder) NEVER LISTENED and is
+  # RETIRED here: with the 8097 server resident on the card, an allocator-
+  # owned `ft serve` on 8092 would have demanded a SECOND full load of the
+  # checkpoint — the wrong routing layer, not a required one. The alias
+  # therefore routes openai_compatible-style through profile `local_strata`
+  # (persistent: the allocator never starts or stops the Human-managed
+  # server), and every FreeToken launch parameter (port, model_path,
+  # memory_ratio, KV reserve, extra_args, parsers, VRAM floor, start
+  # timeout) drops with the backend change. `reasoning_effort: low` drops
+  # too: it was a FreeToken-server-side default, and Strata-engine support
+  # for the request field is unverified — re-add only after measurement.
+  # Identity + context verified 2026-10-18 against /v1/models on 8097
+  # (id qwen3.8-flash-next-gptq-nvfp4, n_ctx 262144, status loaded).
+  # The key keeps its "freetoken-" prefix for continuity: renaming would
+  # ripple into bridge_roles + roles.yaml for no functional gain; this
+  # comment is the correction of record.
+  # claude-code: true (2026-10-18): the §10.1 blocker CLOSED — the same
+  # server answers POST /v1/messages with valid Anthropic-shaped JSON
+  # (measured 2026-10-18), which is exactly the compatibility the
+  # claude-code adapter requires (it sets ANTHROPIC_BASE_URL and lets the
+  # CLI append /v1/messages). Base URL deliberately WITHOUT /v1: Claude
+  # Code appends "/v1/messages", OpenCode's provider baseURL appends "/v1"
+  # — a base ending in /v1 would ask both clients for /v1/v1.
+  freetoken-qwen38-flash-next-strata:
+    runtime_profile: local_strata                   # openai_compatible -> http://127.0.0.1:8097
+    real_model: qwen3.8-flash-next-gptq-nvfp4       # verified /v1/models 2026-10-18
+    display_name: Qwen3.8-Flash-Next Strata GPTQ-NVFP4 (Strata engine, 262k)
+    context: 262144                                 # verified n_ctx 2026-10-18
+    lifecycle_policy: persistent                    # resident Human-managed server; allocator routes only
+    # Claude Code addresses background/subagent roles by model NAME and
+    # needs its context ceiling declared; this single-model endpoint has
+    # no role names, so every role the CLI might request is pinned to the
+    # verified served id (same pattern as cloud_qwen38max-claude).
+    claude_env:
+      ANTHROPIC_MODEL: qwen3.8-flash-next-gptq-nvfp4
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: qwen3.8-flash-next-gptq-nvfp4
+      ANTHROPIC_DEFAULT_SONNET_MODEL: qwen3.8-flash-next-gptq-nvfp4
+      ANTHROPIC_DEFAULT_OPUS_MODEL: qwen3.8-flash-next-gptq-nvfp4
+      CLAUDE_CODE_SUBAGENT_MODEL: qwen3.8-flash-next-gptq-nvfp4
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: "262144"
+    clients:
+      opencode: true                                # 2100-implementer
+      claude-code: true                             # 2100-planning-supervisor (2026-10-18)
+
+  # ── Flow2100 invoke aliases (2026-10-18) ──────────────────────────────
+  # One-shot `model-allocator invoke --alias <name>` routes. The invoke
+  # adapter expects /v1 IN the base (it appends /chat/completions), the
+  # opposite of the clients — so invoke gets its own alias on the
+  # *_invoke twin profile (base WITH /v1) instead of a shared base that
+  # would break one of the two paths. Declaring no clients is deliberate:
+  # these aliases are invoke-only; the validator's "No client compatibility
+  # declared" warning on them is expected. The role-bound aliases above
+  # are unchanged in identity, context and lifecycle.
+  p620-qwen35-122b-a10b-invoke:
+    runtime_profile: remote_llamacpp_p620_rtx3080_invoke
+    real_model: qwen35-122b-a10b-q5                 # verified /v1/models 2026-10-18
+    context: 131072                                 # verified n_ctx 2026-10-18
+    lifecycle_policy: persistent                    # node-owned service; allocator routes only
+
+  p620-glm-45-air-invoke:
+    runtime_profile: remote_llamacpp_p620_invoke
+    real_model: glm45-air-iq4xs                     # verified /v1/models 2026-10-18
+    context: 131072                                 # verified n_ctx 2026-10-18
+    lifecycle_policy: persistent                    # node-owned service; allocator routes only
+    enable_thinking: false                          # same non-thinking default as the bound alias
+
+  freetoken-qwen38-flash-next-strata-invoke:
+    runtime_profile: local_strata_invoke
+    real_model: qwen3.8-flash-next-gptq-nvfp4       # verified /v1/models 2026-10-18
+    context: 262144                                 # verified n_ctx 2026-10-18
+    lifecycle_policy: persistent                    # resident Human-managed server; allocator routes only
+
 runtime_instances:
   laguna-shared-118b:
     runtime_profile: local_llamacpp_laguna

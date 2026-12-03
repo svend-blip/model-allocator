@@ -594,3 +594,28 @@ roles:
     default_alias: cloud_deepseek_v4pro_direct
     client_aliases:
       simple-harness: cloud_deepseek_v4pro_direct
+
+  # ── 2100 flow family (Human decision 2026-10-17, FLOW2100 config plan
+  # rev.2 — flows INACTIVE, this is the pre-activation binding) ──────────
+  # Keys equal bridge_roles.role_key exactly.
+  # 2026-10-18 final four-role configuration: the planning supervisor is
+  # now BOUND (claude-code on the Strata alias). The §10.1 blocker closed
+  # — the Strata server on 8097 answers the Anthropic-shaped
+  # POST /v1/messages, the compatibility the claude-code adapter requires
+  # (measured 2026-10-18); no allocator code change was needed.
+  2100-planning-supervisor:
+    default_alias: freetoken-qwen38-flash-next-strata
+    client_aliases:
+      claude-code: freetoken-qwen38-flash-next-strata
+  2100-execution-decomposer:
+    default_alias: p620-qwen35-122b-a10b
+    client_aliases:
+      opencode: p620-qwen35-122b-a10b
+  2100-implementer:
+    default_alias: freetoken-qwen38-flash-next-strata
+    client_aliases:
+      opencode: freetoken-qwen38-flash-next-strata
+  2100-reviewer:
+    default_alias: p620-glm-45-air
+    client_aliases:
+      opencode: p620-glm-45-air
