@@ -299,6 +299,28 @@ runtime_profiles:
     max_running_requests: 1
     capabilities: [invoke]
 
+  # ── Basalt (2026-12-02): the primary local Qwen3.8 Flash-Next backend ──
+  # basalt.service on 127.0.0.1:1922 (OpenAI /v1/chat/completions AND
+  # Anthropic /v1/messages on the same server). No api_key_env: Basalt
+  # runs without a key (a node without auth). One request at a time:
+  # parallel inference is not validated. Lifecycle stays with systemd +
+  # the GPU switch scripts (~/basalt/OPERATIONS.md); the allocator routes
+  # only. Same base-URL split as Strata: clients without /v1, invoke with.
+  local_basalt:
+    backend: openai_compatible
+    api_base_env: BASALT_API_BASE
+    default_api_base: http://127.0.0.1:1922
+    provider: basalt-local
+    max_running_requests: 1
+
+  local_basalt_invoke:
+    backend: openai_compatible
+    api_base_env: BASALT_API_BASE
+    default_api_base: http://127.0.0.1:1922/v1
+    provider: basalt-local
+    max_running_requests: 1
+    capabilities: [invoke]
+
   remote_llamacpp_p620_rtx3080_invoke:   # invoke twin of the RTX 3080 node
     backend: openai_compatible
     default_api_base: https://omarchy-1.tail8c8e74.ts.net:8443/v1

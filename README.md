@@ -1033,6 +1033,19 @@ model-allocator status --alias freetoken-qwen38-flash-next-abliterated
 model-allocator stop   --alias freetoken-qwen38-flash-next-abliterated
 ```
 
+### Basalt: the primary local Qwen3.8 Flash-Next backend (2026-12-02)
+
+`basalt-qwen38-flash-next` (clients: opencode, claude-code) and its
+`basalt-qwen38-flash-next-invoke` twin route to Basalt, `basalt.service` on
+`127.0.0.1:1922`, model id `Qwen3.8-Flash-Next NVIDIA-NVFP4`, context 262144,
+profiles `local_basalt` (base without `/v1`) and `local_basalt_invoke` (with
+`/v1`). The roles `2100-planning-supervisor` and `2100-implementer` default to
+it. `lifecycle_policy: persistent`: the allocator routes only; systemd and the
+GPU switch scripts own the lifecycle (`~/basalt/OPERATIONS.md`). Basalt runs
+without an API key, so `validate` warns that no key variable is configured.
+The Strata aliases (`freetoken-qwen38-flash-next-strata*`) stay selectable
+for rollback.
+
 ## ONYX runtime (optional, V5)
 
 > **Integration Pattern for LLMs**

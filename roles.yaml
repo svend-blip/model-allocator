@@ -603,18 +603,19 @@ roles:
   # — the Strata server on 8097 answers the Anthropic-shaped
   # POST /v1/messages, the compatibility the claude-code adapter requires
   # (measured 2026-10-18); no allocator code change was needed.
+  # 2026-12-02: Basalt replaces Strata (rollback: freetoken-qwen38-flash-next-strata).
   2100-planning-supervisor:
-    default_alias: freetoken-qwen38-flash-next-strata
+    default_alias: basalt-qwen38-flash-next
     client_aliases:
-      claude-code: freetoken-qwen38-flash-next-strata
+      claude-code: basalt-qwen38-flash-next
   2100-execution-decomposer:
     default_alias: p620-qwen35-122b-a10b
     client_aliases:
       opencode: p620-qwen35-122b-a10b
   2100-implementer:
-    default_alias: freetoken-qwen38-flash-next-strata
+    default_alias: basalt-qwen38-flash-next
     client_aliases:
-      opencode: freetoken-qwen38-flash-next-strata
+      opencode: basalt-qwen38-flash-next
   2100-reviewer:
     default_alias: p620-glm-45-air
     client_aliases:

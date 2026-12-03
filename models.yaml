@@ -1020,6 +1020,37 @@ models:
     context: 262144                                 # verified n_ctx 2026-10-18
     lifecycle_policy: persistent                    # resident Human-managed server; allocator routes only
 
+  # Basalt (2026-12-02) — the DEFAULT primary local Qwen3.8 Flash-Next
+  # backend; the Strata aliases above stay selectable for rollback.
+  # Verified 2026-12-02 against /v1/models on 1922: id "Qwen3.8-Flash-Next
+  # NVIDIA-NVFP4", n_ctx 262144, status loaded, input text only (vision is
+  # NOT validated, so it is not declared). Verified capabilities: text,
+  # streaming, tool calls (also streamed), reasoning content, OpenAI and
+  # Anthropic Messages APIs, long context, RAM conversation cache (32 GiB,
+  # lost when the service stops). Parallel inference: not validated.
+  basalt-qwen38-flash-next:
+    runtime_profile: local_basalt                   # openai_compatible -> http://127.0.0.1:1922
+    real_model: Qwen3.8-Flash-Next NVIDIA-NVFP4     # verified /v1/models 2026-12-02
+    display_name: Qwen3.8-Flash-Next NVFP4 (Basalt engine, 262k)
+    context: 262144                                 # verified n_ctx 2026-12-02
+    lifecycle_policy: persistent                    # systemd basalt.service; allocator routes only
+    claude_env:
+      ANTHROPIC_MODEL: Qwen3.8-Flash-Next NVIDIA-NVFP4
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: Qwen3.8-Flash-Next NVIDIA-NVFP4
+      ANTHROPIC_DEFAULT_SONNET_MODEL: Qwen3.8-Flash-Next NVIDIA-NVFP4
+      ANTHROPIC_DEFAULT_OPUS_MODEL: Qwen3.8-Flash-Next NVIDIA-NVFP4
+      CLAUDE_CODE_SUBAGENT_MODEL: Qwen3.8-Flash-Next NVIDIA-NVFP4
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: "262144"
+    clients:
+      opencode: true
+      claude-code: true
+
+  basalt-qwen38-flash-next-invoke:
+    runtime_profile: local_basalt_invoke
+    real_model: Qwen3.8-Flash-Next NVIDIA-NVFP4     # verified /v1/models 2026-12-02
+    context: 262144                                 # verified n_ctx 2026-12-02
+    lifecycle_policy: persistent                    # systemd basalt.service; allocator routes only
+
 runtime_instances:
   laguna-shared-118b:
     runtime_profile: local_llamacpp_laguna
